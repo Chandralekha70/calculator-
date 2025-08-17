@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Basic Calculator</title>
+    <!-- Import Google's Inter font -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+
+        /* Define CSS custom properties for a dark theme */
+        :root {
+            --bg-color: #1a1a1a;
+            --calc-bg: #2d2d2d;
+            --display-bg: #3c3c3c;
+            --display-text: #ffffff;
+            --btn-bg: #4a4a4a;
+            --btn-text: #e0e0e0;
+            --operator-bg: #f9890a;
+            --clear-bg: #c90000;
+        }
+
+        /* Basic body styling to center the calculator */
+        body {
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: var(--bg-color);
+            color: var(--btn-text);
+            margin: 0;
+            user-select: none;
+        }
+
+        /* Main calculator container styling */
+        .calculator-container {
+            background-color: var(--calc-bg);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+            max-width: 320px;
+            width: 100%;
+        }
+
+        /* Display screen styling */
+        .display {
+            background-color: var(--display-bg);
+            color: var(--display-text);
+            font-size: 2.5em;
+            text-align: right;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            white-space: nowrap;
+            letter-spacing: 1px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        /* CSS Grid for the buttons layout */
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        /* Common button styling */
+        .calc-button {
+            background-color: var(--btn-bg);
+            color: var(--btn-text);
+            border: none;
+            border-radius: 15px;
+            font-size: 1.5em;
+            padding: 20px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s, box-shadow 0.2s;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Hover and active states for user interaction */
+        .calc-button:hover {
+            background-color: #5c5c5c;
+            transform: translateY(-2px);
+        }
+
+        .calc-button:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Specific styling for operator buttons */
+        .operator {
+            background-color: var(--operator-bg);
+        }
+
+        .operator:hover {
+            background-color: #ff9d2b;
+        }
+
+        /* Specific styling for the clear button */
+        .clear {
+            background-color: var(--clear-bg);
+        }
+
+        .clear:hover {
+            background-color: #e61010;
+        }
+
+        /* CSS Grid property to make the equals button span two columns */
+        .span-2 {
+            grid-column: span 2;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Main HTML structure for the calculator -->
+    <div class="calculator-container">
+        <!-- Display screen -->
+        <div id="display" class="display">0</div>
+        <!-- Buttons container using CSS Grid -->
+        <div class="buttons-grid">
+            <!-- First row of buttons -->
+            <button class="calc-button clear" data-value="C">AC</button>
+            <button class="calc-button" data-value="delete">&times;</button>
+            <button class="calc-button" data-value="%">%</button>
+            <button class="calc-button operator" data-value="/">&divide;</button>
+            <!-- Second row of buttons (Numbers 7, 8, 9) -->
+            <button class="calc-button" data-value="7">7</button>
+            <button class="calc-button" data-value="8">8</button>
+            <button class="calc-button" data-value="9">9</button>
+            <button class="calc-button operator" data-value="*">&times;</button>
+            <!-- Third row of buttons (Numbers 4, 5, 6) -->
+            <button class="calc-button" data-value="4">4</button>
+            <button class="calc-button" data-value="5">5</button>
+            <button class="calc-button" data-value="6">6</button>
+            <button class="calc-button operator" data-value="-">-</button>
+            <!-- Fourth row of buttons (Numbers 1, 2, 3) -->
+            <button class="calc-button" data-value="1">1</button>
+            <button class="calc-button" data-value="2">2</button>
+            <button class="calc-button" data-value="3">3</button>
+            <button class="calc-button operator" data-value="+">+</button>
+            <!-- Fifth row of buttons (0, ., =) -->
+            <button class="calc-button span-2" data-value="0">0</button>
+            <button class="calc-button" data-value=".">.</button>
+            <button class="calc-button operator" data-value="=">=</button>
+        </div>
+    </div>
+
+    <!-- JavaScript for calculator functionality -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Select the display and the buttons grid
+            const display = document.getElementById('display');
+            const buttonsGrid = document.querySelector('.buttons-grid');
+            let currentInput = '';
+            let isResult = false;
+
+            /**
+             * Formats a number string with commas according to the Indian numbering system.
+             * @param {string} numStr The number string to format.
+             * @returns {string} The formatted number string.
+             */
+            function formatIndian(numStr) {
+                // Handle floating point numbers separately
+                let parts = numStr.split('.');
+                let integerPart = parts[0];
+                let decimalPart = parts[1];
+
+                // Remove commas and spaces if they already exist
+                integerPart = integerPart.replace(/,/g, '');
+
+                // Check for negative numbers
+                let isNegative = false;
+                if (integerPart.startsWith('-')) {
+                    isNegative = true;
+                    integerPart = integerPart.substring(1);
+                }
+
+                // Format the first three digits, then every two digits
+                if (integerPart.length > 3) {
+                    let lastThree = integerPart.substring(integerPart.length - 3);
+                    let otherNumbers = integerPart.substring(0, integerPart.length - 3);
+                    otherNumbers = otherNumbers.replace(/\B(?=(\d{2})+(?!\d))/g, ",");
+                    integerPart = otherNumbers + "," + lastThree;
+                }
+
+                // Add the negative sign back if needed
+                if (isNegative) {
+                    integerPart = '-' + integerPart;
+                }
+
+                // Re-assemble the number
+                return decimalPart ? integerPart + '.' + decimalPart : integerPart;
+            }
+
+            // Add a single event listener to the grid for event delegation
+            buttonsGrid.addEventListener('click', (event) => {
+                const button = event.target;
+                const value = button.dataset.value;
+
+                // Stop if the click didn't come from a button with a data-value attribute
+                if (!value) return;
+
+                // Handle the 'C' (Clear) and 'AC' button
+                if (value === 'C') {
+                    currentInput = '';
+                    display.textContent = '0';
+                    isResult = false;
+                }
+                // Handle the 'delete' button
+                else if (value === 'delete') {
+                    // Remove the last character from the input string
+                    currentInput = currentInput.slice(0, -1);
+                    // If the string is now empty, reset the display to '0'
+                    if (currentInput === '') {
+                        display.textContent = '0';
+                    } else {
+                        // Re-format the display to handle a number that may have commas
+                        const lastChar = currentInput.slice(-1);
+                        // If the last character is an operator, don't format
+                        if(['+', '-', '*', '/'].includes(lastChar)) {
+                            display.textContent = currentInput;
+                        } else {
+                            // Find the last operator to format only the last number segment
+                            const operators = ['+', '-', '*', '/'];
+                            let lastOperatorIndex = -1;
+                            for (let i = currentInput.length - 1; i >= 0; i--) {
+                                if (operators.includes(currentInput[i])) {
+                                    lastOperatorIndex = i;
+                                    break;
+                                }
+                            }
+                            
+                            const lastNumber = currentInput.substring(lastOperatorIndex + 1);
+                            const formattedLastNumber = formatIndian(lastNumber);
+                            display.textContent = currentInput.substring(0, lastOperatorIndex + 1) + formattedLastNumber;
+                        }
+                    }
+                }
+                // Handle the '%' button for percentage calculation
+                else if (value === '%') {
+                    if (currentInput !== '' && currentInput !== '0') {
+                        // Remove commas before parsing for calculation
+                        const calculationInput = currentInput.replace(/,/g, '');
+                        currentInput = (parseFloat(calculationInput) / 100).toString();
+                        display.textContent = formatIndian(currentInput);
+                    }
+                }
+                // Handle the '=' (Equals) button
+                else if (value === '=') {
+                    try {
+                        // Remove commas from the input string before evaluation
+                        const sanitizedInput = currentInput.replace(/,/g, '').replace(/×/g, '*').replace(/÷/g, '/');
+                        const result = eval(sanitizedInput);
+                        if (isNaN(result) || !isFinite(result)) {
+                            display.textContent = 'Error';
+                            currentInput = '';
+                        } else {
+                            currentInput = result.toString();
+                            display.textContent = formatIndian(currentInput);
+                        }
+                        isResult = true;
+                    } catch (error) {
+                        // Catch and display any errors (e.g., malformed expression)
+                        display.textContent = 'Error';
+                        currentInput = '';
+                    }
+                }
+                // Handle all other buttons (numbers, operators)
+                else {
+                    // Check if the input is an operator and the last character is an operator to prevent multiple operators
+                    const lastChar = currentInput.slice(-1);
+                    const isOperator = ['+', '-', '*', '/'].includes(value);
+                    const lastIsOperator = ['+', '-', '*', '/'].includes(lastChar);
+                    
+                    if (isOperator && lastIsOperator) {
+                        // Replace the last operator with the new one
+                        currentInput = currentInput.slice(0, -1) + value;
+                        display.textContent = currentInput;
+                    } else if (value === '.' && currentInput.includes('.')) {
+                        // Do nothing if a decimal point already exists
+                        return;
+                    } else {
+                        // If the last action was a calculation, clear the input for a new calculation
+                        if (isResult) {
+                            currentInput = '';
+                            isResult = false;
+                        }
+                        currentInput += value;
+                        
+                        // Update the display with formatted numbers, but keep raw input for calculation
+                        const operators = ['+', '-', '*', '/'];
+                        let lastOperatorIndex = -1;
+                        for (let i = currentInput.length - 1; i >= 0; i--) {
+                            if (operators.includes(currentInput[i])) {
+                                lastOperatorIndex = i;
+                                break;
+                            }
+                        }
+                        
+                        const lastNumber = currentInput.substring(lastOperatorIndex + 1);
+                        const formattedLastNumber = formatIndian(lastNumber);
+                        display.textContent = currentInput.substring(0, lastOperatorIndex + 1) + formattedLastNumber;
+                    }
+                }
+            });
+        });
+    </script>
+
+</body>
+</html>
